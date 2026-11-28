@@ -143,7 +143,7 @@ against another implementation; C2SP tiles instead of downloading every
 leaf hash; submitting to public Sigsum or Rekor logs, which would publish
 data and so needs a decision.
 
-### M4: A second reproducible project for Windows (first part done)
+### M4: A second reproducible project for Windows (done for x64)
 
 - **Done: quorum itself.** `nix build github:quine-global/quorum/<commit>#windows`.
   It uses the official Rust toolchain and the Windows target's std (fenix),
@@ -159,7 +159,7 @@ data and so needs a decision.
   a `dlltool` wrapper. Rebuilders should build from the published commit,
   not from copied files: macOS metadata files once changed the source hash
   (not the output).
-- **Hyper: the app is done; the installer is close.** On branch
+- **Hyper: done for x64, app and installer.** On branch
   `reproducible-windows` of quine-global/hyper, `nix build .#win-unpacked`
   (x64) gave the same derivation and the same 319 files on runner-x86-linux
   and pulp, and a `--rebuild` found no difference. That Hyper.exe ran on
@@ -170,12 +170,16 @@ data and so needs a decision.
   builder's NSIS plugins are pinned inputs, not rebuilt. ConPTY only and no
   custom V8 snapshot, by decision.
   `nix build .#installer` makes the NSIS installer offline (NSIS from
-  source, no Wine), but two builds still differ by 4 bytes in NSIS's
-  compiled header; the payload is identical.
-- Open: a reproducible installer; arm64; winpty and the V8 snapshot, if
-  wanted.
+  source, no Wine): runner-x86-linux and pulp built the same
+  `Hyper-4.0.0-q-canary.25.exe` (`dcd686f6…`), and a `--rebuild` matched.
+  It installs, runs and uninstalls cleanly on runner-windows. What it took
+  in electron-builder (patched in the flake, to propose upstream): read the
+  uninstaller out instead of running Wine; build the NSIS header in a fixed
+  order; a fixed temporary folder name. And NSIS's SetDateSave off.
+- Open: arm64 and the combined x64+arm64 installer releases use; making
+  this the release path (see M5); winpty and the V8 snapshot, if wanted.
 - Done when: two independent machines produce the same Windows hash. Done
-  for quorum and for Hyper's app; open for Hyper's installer.
+  for quorum and for Hyper (x64).
 
 ### M5: Independent rebuilders
 
