@@ -123,13 +123,25 @@ end-to-end cases, among them a correctly signed old release (`OUTDATED`) and
 the whole repository replayed as it was (`ROLLBACK`). Not yet tested against
 repositories made by python-tuf or tuf-on-ci, nor run on Windows.
 
-### M3: Transparency
+### M3: Transparency (done)
 
-- Rebuilders' attestations are logged (Sigsum first, for its witness model;
-  Rekor as an alternative).
-- The client checks inclusion proofs, and a monitor alerts when two
-  different hashes are attested for the same file.
-- Done when: a builder signing conflicting hashes is detectable by anyone.
+In quorum. It's a self-hostable, static, append-only log of attestations,
+not a public service. The tree is hashed as RFC 6962, checkpoints are C2SP
+signed notes, and witnesses add C2SP tlog-cosignatures. This is Sigsum's
+witness model in formats its ecosystem uses, without publishing anything to
+a public log. Clients count an attestation only if it's logged, require k of
+their pinned witnesses, and refuse a log whose history changed since they
+last looked (`FORK`). `quorum log monitor` reports a rebuilder signing two
+hashes for one file (`EQUIVOCATION`) and rebuilders disagreeing
+(`DISAGREEMENT`).
+
+Tested in 7 end-to-end cases, among them equivocation found by the monitor
+and a rewritten history caught by the client even when the witnesses
+cosigned it. Go's `golang.org/x/mod/sumdb/note` and `sumdb/tlog` accept the
+checkpoints and compute the same tree root. Open: cosignatures checked
+against another implementation; C2SP tiles instead of downloading every
+leaf hash; submitting to public Sigsum or Rekor logs, which would publish
+data and so needs a decision.
 
 ### M4: A second reproducible project for Windows
 
