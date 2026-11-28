@@ -92,14 +92,20 @@ What we learned: on its own, this does nothing GnuPG plus Bitcoin Core's
 Windows). It counts toward the goal only once it gains what GnuPG lacks:
 M2 and M3.
 
-### M1: Make the client project-agnostic
+### M1: Make the client project-agnostic (done)
 
-- Separate the policy (trust store, threshold, verdicts) from the feeds.
-- Feeds: guix.sigs (the existing data, as the first adapter) and in-toto
-  attestations (the general format).
-- A per-project config naming where attestations and metadata live.
-- Done when: the same binary checks a Bitcoin Core release and a release of
-  a second project (see M4).
+[quine-global/quorum](https://github.com/quine-global/quorum). It has a trust
+store per project (feed, source, threshold, pinned rebuilders) and two feeds:
+`guix-sigs` (OpenPGP, with a `bitcoin-core` preset) and `in-toto` (DSSE
+envelopes holding in-toto Statements, with Ed25519 or ECDSA P-256 keys).
+`quorum keygen` and `quorum attest` cover the rebuilder's side.
+
+On Windows (runner-windows), the same `quorum.exe` checked the real
+Bitcoin Core 32.1 installer against live guix.sigs, and a release of a
+second project through an in-toto feed. The second project was a stand-in
+made for the test; a real one is M4. There are 17 tests, and ECDSA P-256
+signatures made independently with LibreSSL verify. Interop with attestations
+made by cosign itself is still untested.
 
 ### M2: Freshness and rollback protection
 
