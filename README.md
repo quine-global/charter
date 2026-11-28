@@ -1,0 +1,175 @@
+# Charter: user-chosen trust for Windows software
+
+*Working title. Status: outline, November 2026.*
+
+## Goal
+
+Make it possible to install software on Windows because **people you chose
+to trust reproduced it from source**, rather than because a publisher
+rented a code-signing certificate or built up SmartScreen reputation. In
+short: Nix's trust model, available to Windows users.
+
+A file should be trusted when:
+
+1. **It's reproducible.** Its hash follows from its source and build recipe,
+   and anyone can rebuild it and get the same bytes.
+2. **Independent rebuilders agree.** At least *k* of the *n* rebuilders the
+   user picked (the developer, a distro, a company, people they know)
+   signed that hash.
+3. **The user holds the trust roots.** The user chooses whose signatures
+   count, like Nix's `trusted-public-keys`. Microsoft's root program is one
+   option among many, not the gatekeeper.
+4. **It's current.** A genuinely signed but old, vulnerable release can't be
+   passed off as the latest (rollback and freeze attacks).
+5. **It's public.** Every attestation is in an append-only log, so nobody
+   can quietly sign two different hashes for two audiences.
+
+## Why
+
+Windows trust today is one root program (Microsoft's), reputation you pay
+for (Authenticode certificates and SmartScreen), opaque builds, and
+antivirus heuristics in place of proof. A concrete case: quine-global/hyper#176,
+where Bkav's machine-learning heuristic (`W32.AIDetectMalware`) flags Hyper's
+unsigned Windows installers on VirusTotal. Nothing a user can do on their own
+machine changes that verdict: no local trust store and no package manager's
+hash pinning reaches the antivirus engines or SmartScreen.
+
+## Non-goals
+
+- Replacing Authenticode or SmartScreen, or changing how Windows itself
+  decides trust. The client works alongside them. (Hyper still needs real
+  signing for #176; see [Related work](#related-work-in-flight).)
+- Writing a new Nix. Native Nix on Windows is upstream Nix's job (see
+  [Prior art](#prior-art)); we contribute there rather than fork it.
+- Changing GnuPG. It answers "did this key sign these bytes?" and does that
+  well. Freshness and transparency belong one layer up.
+
+## Prior art
+
+| What | Status | What we take from it |
+|---|---|---|
+| [Bitcoin Core's Guix builds](https://github.com/bitcoin/bitcoin/blob/master/contrib/guix/README.md) and [guix.sigs](https://github.com/bitcoin-core/guix.sigs) | In production | Reproducible Windows releases cross-built from Linux; many independent builders sign their hashes (`guix-attest`, `guix-verify`); Authenticode signatures attached reproducibly |
+| nixpkgs `pkgsCross.mingwW64` | In production | Cross-compiling Windows binaries reproducibly from Linux |
+| [libnix](https://nlnet.nl/project/libnix/) (NLnet, NGI Zero Core) and upstream Nix's Windows port | In progress | Native Nix on Windows; [Nix 2.34.0](https://discourse.nixos.org/t/nix-2-34-0-released/75818.md) notes continued work |
+| [nova-nix](https://hackage.haskell.org/package/nova-nix) | Experimental | A separate Windows-native Nix; `C:\nix\store`, needs Developer Mode for symlinks |
+| [TUF](https://theupdateframework.io/) | Mature (python-tuf, go-tuf, AWS `tough`) | Freshness, rollback and freeze protection, k-of-n role keys, key rotation |
+| [in-toto](https://in-toto.io/) | Mature | Layouts (who may perform which build step, with thresholds) and attestations; Debian's `apt-transport-in-toto` experiment with rebuilders |
+| [Sigstore](https://www.sigstore.dev/) (cosign, Rekor) and [Sigsum](https://www.sigsum.org/) | Mature / young | Transparency logs; Sigsum has independent witnesses that cosign its log |
+| Debian's reproducible builds and rebuilderd | In production | Independent rebuilders as infrastructure |
+
+The gap: nobody has a **Windows client** that checks k-of-n
+rebuilder attestations against roots the user chose, with freshness and a
+transparency log, for any project.
+
+## Architecture
+
+Three pieces, which can progress independently:
+
+1. **Reproducible Windows builds:** Nix or Guix cross-compiling from Linux.
+   The build machine needn't run Windows.
+2. **Attestations and distribution:** rebuilders publish in-toto attestations
+   ("from commit C I built H"). TUF metadata distributes the project's
+   layout, the rebuilder keys and the latest release, and makes them fresh.
+   Every attestation also goes into a transparency log.
+3. **The Windows client:** given a file, it checks the attestations against
+   the user's trust store and threshold, the TUF freshness metadata and log
+   inclusion, then reports or installs. It's a single .exe with no GnuPG or
+   Python.
+
+## Milestones
+
+### M0: Prototype client against Bitcoin Core (done)
+
+`bitcoin-verify`, in [quine-global/bitcoin, branch `windows-trust-verifier`](https://github.com/quine-global/bitcoin/tree/windows-trust-verifier/contrib/verify-binaries-rs).
+Rust, one 3 MB .exe. It pins builder fingerprints in its own trust store
+and checks a release file against each builder's signed `all.SHA256SUMS` in
+guix.sigs with a threshold. It was tested on a real Windows machine against
+the 32.1 installer (genuine: pass; one byte changed: fail) and has 9 offline
+tests on real attestations.
+
+What we learned: on its own, this does nothing GnuPG plus Bitcoin Core's
+`verify.py` can't. Its value is packaging (no Python, GnuPG or wget on
+Windows). It counts toward the goal only once it gains what GnuPG lacks:
+M2 and M3.
+
+### M1: Make the client project-agnostic
+
+- Separate the policy (trust store, threshold, verdicts) from the feeds.
+- Feeds: guix.sigs (the existing data, as the first adapter) and in-toto
+  attestations (the general format).
+- A per-project config naming where attestations and metadata live.
+- Done when: the same binary checks a Bitcoin Core release and a release of
+  a second project (see M4).
+
+### M2: Freshness and rollback protection
+
+- Per-project TUF repository: root, targets, snapshot and timestamp roles;
+  the client pins the root, like the trust store pins builders.
+- The client refuses an outdated release unless the user explicitly asks
+  for an old one.
+- Done when: serving a correctly signed old release fails, with a clear
+  message.
+
+### M3: Transparency
+
+- Rebuilders' attestations are logged (Sigsum first, for its witness model;
+  Rekor as an alternative).
+- The client checks inclusion proofs, and a monitor alerts when two
+  different hashes are attested for the same file.
+- Done when: a builder signing conflicting hashes is detectable by anyone.
+
+### M4: A second reproducible project for Windows
+
+- Start small: a Rust or C command-line tool, cross-built with Nix
+  (`pkgsCross.mingwW64`), byte-for-byte reproducible.
+- Then Hyper. Risks: node-pty is built with MSVC today and untested with
+  mingw; Electron ships as a prebuilt binary, so only Hyper's own part would
+  be reproducible.
+- Done when: two independent machines produce the same Windows hash.
+
+### M5: Independent rebuilders
+
+- At least two parties not under one control rebuild each release and
+  publish attestations (in-toto, logged per M3).
+- Document how to run a rebuilder: hardware, keys, the expected work.
+- Done when: a release passes a 2-of-2 threshold with no shared keys or
+  machines.
+
+### M6: Windows experience
+
+- Explorer integration ("Verify with trusted rebuilders" on right-click).
+- A winget- or Scoop-style front end that installs only verified files.
+- Setting up the trust store without a terminal.
+
+### M7: Native Nix on Windows (contribute upstream)
+
+- Track libnix and upstream Nix's Windows port. Contribute where our work
+  needs it (likely store layout and DLL lookup), instead of starting our own.
+
+## Open questions and risks
+
+- **The client's own trust.** rPGP is far less battle-tested than GnuPG, and
+  the prototype pulls in about 235 crates. Can it be smaller, or can it call
+  GnuPG for OpenPGP where GnuPG is installed?
+- **Bootstrapping.** The client must itself be built reproducibly (M4) and
+  verified once by other means; after that it verifies its own updates.
+- **Who rebuilds.** Rebuilders cost time and hardware. What makes M5
+  sustainable?
+- **Key management for rebuilders:** expiry, rotation, compromise. TUF covers
+  part of it.
+- **Upstream appetite.** Bitcoin Core is dependency-averse and builds
+  releases without Rust today. Showing the client is useful comes before
+  asking them to ship it.
+
+## Related work in flight
+
+- **quine-global/hyper#176** (Bkav flags the unsigned installers). The
+  practical fix is real Authenticode signing, free through SignPath
+  Foundation, plus cosign signatures and `SHA256SUMS` on releases. It's
+  independent of this charter.
+- **`verify.py` on Windows:** [quine-global/bitcoin, branch
+  `verify-py-windows`](https://github.com/quine-global/bitcoin/tree/verify-py-windows).
+  It drops the `wget` dependency and fixes the GnuPG status file on Windows.
+  Not yet run to a full pass: the upstream `test.py` needs builder keys in
+  the GnuPG keyring, and fails the same way on unpatched master. Not yet run
+  on Windows. A small, standalone upstream contribution; no PR opened.
