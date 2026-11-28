@@ -143,14 +143,27 @@ against another implementation; C2SP tiles instead of downloading every
 leaf hash; submitting to public Sigsum or Rekor logs, which would publish
 data and so needs a decision.
 
-### M4: A second reproducible project for Windows
+### M4: A second reproducible project for Windows (first part done)
 
-- Start small: a Rust or C command-line tool, cross-built with Nix
-  (`pkgsCross.mingwW64`), byte-for-byte reproducible.
-- Then Hyper. Risks: node-pty is built with MSVC today and untested with
-  mingw; Electron ships as a prebuilt binary, so only Hyper's own part would
-  be reproducible.
-- Done when: two independent machines produce the same Windows hash.
+- **Done: quorum itself.** `nix build github:quine-global/quorum/<commit>#windows`.
+  It uses the official Rust toolchain and the Windows target's std (fenix),
+  linked by zig, rather than `pkgsCross.mingwW64`, which would build a mingw
+  GCC and a Windows rustc from source. At commit `21161095`, pulp (twice,
+  `nix build --rebuild`) and runner-x86-linux got the same derivation and
+  the same `quorum.exe`:
+  `ed426feea1487d925651a120b28cbc1e7ad51cd74661f29bdc3813c88c3a3574`. That
+  file passes a Bitcoin Core check on runner-windows. This also settles the
+  client's own bootstrapping: the verifier can be rebuilt and compared.
+  Lessons: zig ships no `synchronization` import library (we generate one
+  for `api-ms-win-core-synch-l1-2-0.dll`), and nixpkgs' cargo-zigbuild needs
+  a `dlltool` wrapper. Rebuilders should build from the published commit,
+  not from copied files: macOS metadata files once changed the source hash
+  (not the output).
+- **Open: Hyper.** node-pty is built with MSVC today and is untested with
+  mingw or zig. Electron ships as a prebuilt binary, so only Hyper's own part
+  would be reproducible.
+- Done when: two independent machines produce the same Windows hash. Done
+  for quorum; open for Hyper.
 
 ### M5: Independent rebuilders
 
