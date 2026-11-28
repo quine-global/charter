@@ -159,11 +159,23 @@ data and so needs a decision.
   a `dlltool` wrapper. Rebuilders should build from the published commit,
   not from copied files: macOS metadata files once changed the source hash
   (not the output).
-- **Open: Hyper.** node-pty is built with MSVC today and is untested with
-  mingw or zig. Electron ships as a prebuilt binary, so only Hyper's own part
-  would be reproducible.
+- **Hyper: the app is done; the installer is close.** On branch
+  `reproducible-windows` of quine-global/hyper, `nix build .#win-unpacked`
+  (x64) gave the same derivation and the same 319 files on runner-x86-linux
+  and pulp, and a `--rebuild` found no difference. That Hyper.exe ran on
+  runner-windows and opened a shell through ConPTY. The native modules
+  (node-pty's ConPTY parts, native-process-working-directory, native-reg)
+  are compiled with zig, not MSVC: N-API is a C interface, linked against an
+  import library naming Hyper.exe. Electron, its headers and electron-
+  builder's NSIS plugins are pinned inputs, not rebuilt. ConPTY only and no
+  custom V8 snapshot, by decision.
+  `nix build .#installer` makes the NSIS installer offline (NSIS from
+  source, no Wine), but two builds still differ by 4 bytes in NSIS's
+  compiled header; the payload is identical.
+- Open: a reproducible installer; arm64; winpty and the V8 snapshot, if
+  wanted.
 - Done when: two independent machines produce the same Windows hash. Done
-  for quorum; open for Hyper.
+  for quorum and for Hyper's app; open for Hyper's installer.
 
 ### M5: Independent rebuilders
 
