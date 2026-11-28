@@ -107,14 +107,21 @@ made for the test; a real one is M4. There are 17 tests, and ECDSA P-256
 signatures made independently with LibreSSL verify. Interop with attestations
 made by cosign itself is still untested.
 
-### M2: Freshness and rollback protection
+### M2: Freshness and rollback protection (done)
 
-- Per-project TUF repository: root, targets, snapshot and timestamp roles;
-  the client pins the root, like the trust store pins builders.
-- The client refuses an outdated release unless the user explicitly asks
-  for an old one.
-- Done when: serving a correctly signed old release fails, with a clear
-  message.
+In quorum. A project's TUF repository signs one target, `release.json`,
+which says which release is the latest. Users pin its first root by SHA-256.
+`quorum check` follows the specification's client workflow (section 5): it
+walks the root chain (rotation), checks role thresholds, lengths and hashes,
+and fails with `OUTDATED` (unless `--allow-old`), `FROZEN` (expired
+metadata) or `ROLLBACK`. `quorum tuf init | release | refresh | rotate-root`
+publish it.
+
+It's a minimal client of our own. awslabs' `tough` is async and needs
+aws-lc-sys, a C library that breaks the Windows cross-build. Tested in 7
+end-to-end cases, among them a correctly signed old release (`OUTDATED`) and
+the whole repository replayed as it was (`ROLLBACK`). Not yet tested against
+repositories made by python-tuf or tuf-on-ci, nor run on Windows.
 
 ### M3: Transparency
 
