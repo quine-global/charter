@@ -144,10 +144,11 @@ hashes for one file (`EQUIVOCATION`) and rebuilders disagreeing
 Tested in 7 end-to-end cases against the real Tessera and two real
 litewitnesses (pinned in quorum's flake), among them equivocation found by
 the monitor and a rewritten history: refused by the witnesses, and caught by
-the client even when colluding witnesses cosigned it. Open: Cloudflare
-publishing its newer crates (main has `tlog_cosignature`, which would
-replace quorum's last log code, and drops a dependency that costs 30
-crates); inclusion proofs instead of reading every leaf hash; submitting to
+the client even when colluding witnesses cosigned it. Waiting (not
+asking) for Cloudflare's next release of its crates: their main branch has
+`tlog_cosignature`, which would replace quorum's last log code, and no
+longer pulls in `url`, which costs quorum 30 crates (Unicode data) in
+0.2.0. quorum moves to it once it's on crates.io. Open: inclusion proofs instead of reading every leaf hash; submitting to
 public Sigsum or Rekor logs, which would publish data and so needs a
 decision.
 
