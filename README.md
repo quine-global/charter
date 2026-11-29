@@ -217,9 +217,11 @@ decision.
 
 ## Open questions and risks
 
-- **The client's own trust.** rPGP is far less battle-tested than GnuPG, and
-  the prototype pulls in about 235 crates. Can it be smaller, or can it call
-  GnuPG for OpenPGP where GnuPG is installed?
+- **The client's own trust.** quorum checks OpenPGP with GnuPG (on
+  Windows, Gpg4win's or Git for Windows', found by itself), which took it
+  from 218 crates to 127; the rest of its producer side is off the shelf
+  too (cosign, Tessera, litewitness, tuftool). What's left is the checking
+  itself: about 3,400 lines.
 - **Bootstrapping.** The client must itself be built reproducibly (M4) and
   verified once by other means; after that it verifies its own updates.
 - **Who rebuilds.** Rebuilders cost time and hardware. What makes M5
