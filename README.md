@@ -228,6 +228,19 @@ decision.
 
 - Track libnix and upstream Nix's Windows port. Contribute where our work
   needs it (likely store layout and DLL lookup), instead of starting our own.
+- **Tried, 2026-11-29:** stock NixOS/nix master (`db565067`, cross-built
+  for MinGW, straight from cache.nixos.org) on real Windows 11 (our
+  runner, not a VM image). It builds a derivation natively: `nix build
+  --expr` with `cmd.exe` as the builder made
+  `C:\ProgramData\nix\store\z2cz5hvk…-hello`, the same store path as
+  [nix-windows-demo](https://github.com/nix-windows/nix-windows-demo)'s
+  patched fork. Unit tests: libstore 820 passed; libutil 917 passed, 1
+  failed (`canonPath.resolvesSymlinks`, a drive path read as `\C:`).
+  What stock Nix can't do yet is read a `.nix` file
+  (`BadFilename: cannot have a parent path: "C:\…\hello.nix"`), which
+  the demo fork's unmerged path commits address. This answers the
+  question John Ericson left on NixOS/nix#10822 (whether the demo works
+  with stock Nix); the reply to post there is drafted, not posted.
 
 ## Open questions and risks
 
