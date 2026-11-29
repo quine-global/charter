@@ -203,6 +203,20 @@ decision.
 - Document how to run a rebuilder: hardware, keys, the expected work.
 - Done when: a release passes a 2-of-2 threshold with no shared keys or
   machines.
+- **Done: the kit.** One command,
+  `nix run github:quine-global/quorum#rebuild`, builds a release with Nix,
+  builds it again (`--rebuild`: bit for bit the same, and the machine's own,
+  not a binary cache's), signs the files' hashes with cosign (no public
+  log) and, for the log's operator, logs it with Tessera. Guide:
+  quorum's `docs/REBUILDER.md`. Tested end to end on a Linux runner with
+  quorum.exe: rebuilt, signed, logged, and `quorum check` passed against
+  that feed.
+- **Done: the feed**, [quine-global/attestations](https://github.com/quine-global/attestations),
+  one folder per project (`hyper/`, `quorum/`), each with `builder-keys/`,
+  attestations and `log/`.
+- Waiting: a release built by the flake (Hyper's next tag; none before
+  `v4.0.0-q-canary.25` has it), and a second rebuilder not under our
+  control.
 
 ### M6: Windows experience
 
