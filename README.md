@@ -37,8 +37,10 @@ hash pinning reaches the antivirus engines or SmartScreen.
 ## Non-goals
 
 - Replacing Authenticode or SmartScreen, or changing how Windows itself
-  decides trust. The client works alongside them. (Hyper still needs real
-  signing for #176; see [Related work](#related-work-in-flight).)
+  decides trust. The client works alongside them.
+- Renting trust: no paid or CA-issued code-signing certificate, free or
+  not (SignPath Foundation included). Hyper's answer to #176 is this
+  charter's, not a certificate.
 - Writing a new Nix. Native Nix on Windows is upstream Nix's job (see
   [Prior art](#prior-art)); we contribute there rather than fork it.
 - Changing GnuPG. It answers "did this key sign these bytes?" and does that
@@ -183,8 +185,7 @@ data and so needs a decision.
   releases carry it as `Hyper-<version>-reproducible.exe` with its
   `.SHA256SUMS`, beside the Windows runner's installer, which stays the
   download and the update (the update site skips `*-reproducible*`).
-- Open: winpty and the V8 snapshot, if wanted; signing (a detached
-  Authenticode signature, for #176); independent rebuilders (M5).
+- Open: winpty and the V8 snapshot, if wanted; independent rebuilders (M5).
 - Done when: two independent machines produce the same Windows hash. Done
   for quorum and for Hyper (x64).
 
@@ -224,10 +225,11 @@ data and so needs a decision.
 
 ## Related work in flight
 
-- **quine-global/hyper#176** (Bkav flags the unsigned installers). The
-  practical fix is real Authenticode signing, free through SignPath
-  Foundation, plus cosign signatures and `SHA256SUMS` on releases. It's
-  independent of this charter.
+- **quine-global/hyper#176** (Bkav flags the unsigned installers). No
+  certificate (see [Non-goals](#non-goals)): the answer is reproducible
+  installers with `SHA256SUMS` (M4, done), rebuilders' attestations (M5)
+  and a public log of them (M3), which anyone, antivirus vendors included,
+  can check.
 - **`verify.py` on Windows:** [quine-global/bitcoin, branch
   `verify-py-windows`](https://github.com/quine-global/bitcoin/tree/verify-py-windows).
   It drops the `wget` dependency and fixes the GnuPG status file on Windows.
