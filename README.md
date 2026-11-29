@@ -176,8 +176,15 @@ data and so needs a decision.
   in electron-builder (patched in the flake, to propose upstream): read the
   uninstaller out instead of running Wine; build the NSIS header in a fixed
   order; a fixed temporary folder name. And NSIS's SetDateSave off.
-- Open: arm64 and the combined x64+arm64 installer releases use; making
-  this the release path (see M5); winpty and the V8 snapshot, if wanted.
+- Since then: one installer for x64 and arm64, as releases are
+  (`nix build .#windows`; arm64 untested on an arm64 machine), built in
+  Hyper's CI on every push ("Windows (reproducible)", which logs its hashes;
+  its first runs matched pulp and the runner over SSH). From the next tag,
+  releases carry it as `Hyper-<version>-reproducible.exe` with its
+  `.SHA256SUMS`, beside the Windows runner's installer, which stays the
+  download and the update (the update site skips `*-reproducible*`).
+- Open: winpty and the V8 snapshot, if wanted; signing (a detached
+  Authenticode signature, for #176); independent rebuilders (M5).
 - Done when: two independent machines produce the same Windows hash. Done
   for quorum and for Hyper (x64).
 
