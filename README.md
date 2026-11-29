@@ -127,23 +127,29 @@ repositories made by python-tuf or tuf-on-ci, nor run on Windows.
 
 ### M3: Transparency (done)
 
-In quorum. It's a self-hostable, static, append-only log of attestations,
-not a public service. The tree is hashed as RFC 6962, checkpoints are C2SP
-signed notes, and witnesses add C2SP tlog-cosignatures. This is Sigsum's
-witness model in formats its ecosystem uses, without publishing anything to
-a public log. Clients count an attestation only if it's logged, require k of
-their pinned witnesses, and refuse a log whose history changed since they
-last looked (`FORK`). `quorum log monitor` reports a rebuilder signing two
+Off the shelf, with quorum as the client. The log is a self-hostable,
+static C2SP tlog-tiles log of attestations, not a public service:
+[Tessera](https://github.com/transparency-dev/tessera)'s `posix-oneshot`
+writes it, and [litewitness](https://github.com/FiloSottile/torchwood)
+witnesses cosign it over C2SP tlog-witness before a checkpoint is
+published. This is Sigsum's witness model with its ecosystem's own tools,
+without publishing anything to a public log. quorum reads it with
+Cloudflare's `signed_note` and `tlog_tiles` crates: it counts an
+attestation only if it's logged, requires k of the pinned witnesses, and
+refuses a log whose history changed since it last looked (`FORK`, by a
+consistency proof). `quorum log monitor` reports a rebuilder signing two
 hashes for one file (`EQUIVOCATION`) and rebuilders disagreeing
 (`DISAGREEMENT`).
 
-Tested in 7 end-to-end cases, among them equivocation found by the monitor
-and a rewritten history caught by the client even when the witnesses
-cosigned it. Go's `golang.org/x/mod/sumdb/note` and `sumdb/tlog` accept the
-checkpoints and compute the same tree root. Open: cosignatures checked
-against another implementation; C2SP tiles instead of downloading every
-leaf hash; submitting to public Sigsum or Rekor logs, which would publish
-data and so needs a decision.
+Tested in 7 end-to-end cases against the real Tessera and two real
+litewitnesses (pinned in quorum's flake), among them equivocation found by
+the monitor and a rewritten history: refused by the witnesses, and caught by
+the client even when colluding witnesses cosigned it. Open: Cloudflare
+publishing its newer crates (main has `tlog_cosignature`, which would
+replace quorum's last log code, and drops a dependency that costs 30
+crates); inclusion proofs instead of reading every leaf hash; submitting to
+public Sigsum or Rekor logs, which would publish data and so needs a
+decision.
 
 ### M4: A second reproducible project for Windows (done for x64)
 
